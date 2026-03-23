@@ -9,25 +9,6 @@ class ProcesadorEDA(CargadorDatos):
     def __init__(self):
         super().__init__()
 
-    """
-    def res_descriptivo(self):
-        pass
-    
-    
-    def matrix(self):
-        d = self.verif_consis()[0]
-        num_col = None
-        cont = 0
-        for key, value in d.items():
-            if (value == int or value == float):
-                if cont == 0:
-                    num_col = self.df[[key]].copy
-                else:
-                    num_col[key] = self.df[[key]].copy
-            cont += 1
-        matrix = num_col.corr()
-        return matrix
-        """
 
 
     def rm_col(self, *args, **kwargs):
@@ -36,7 +17,7 @@ class ProcesadorEDA(CargadorDatos):
         return parms
 
 
-    def rm_null(self, *args, **kwargs):
+    def rm_null(self):
         self.df = self.df.dropna()
         parms = self.param_set()
         return parms
@@ -78,20 +59,59 @@ class ProcesadorEDA(CargadorDatos):
 
     def convert(self,columnas:list, tipo:str):
         for columna in columnas:
+            tipo = tipo.lower()
             match tipo:
                 case "int":
-                    self.df.loc[:,columna] = pd.to_numeric(self.df[columna], errors='coerce')
+                    self.df[columna] = pd.to_numeric(self.df[columna], errors='coerce')
 
                 case "float":
-                    self.df.loc[:,columna] = self.df[columna].astype(float)
+                    self.df[columna] = self.df[columna].astype(float)
 
                 case "str":
-                    self.df.loc[:,columna] = self.df[columna].astype(str)
+                    self.df[columna] = self.df[columna].astype(str)
 
                 case "bool":
-                    self.df.loc[:,columna] = self.df[columna].astype(bool)
+                    self.df[columna] = self.df[columna].astype(bool)
 
                 case "datetime":
-                    self.df.loc[:,columna] = pd.to_datetime(self.df[columna])
+                    self.df[columna] = pd.to_datetime(self.df[columna])
 
         return self.df
+
+    def col_names(self) -> list:
+        return list(self.df.columns)
+
+    def matrix(self):
+        matrix = self.numeric_col().corr()
+        return matrix
+
+    def numeric_col(self):
+        d = self.verif_consis()[0]
+        num_col = [key for key, value in d.items() if value in [int, float]]
+        num_col = self.df[num_col].copy()
+        return num_col
+
+    def res_descrip(self, columnas:list, *args, **kwargs):
+        return self.df[columnas].describe(*args, **kwargs)
+
+    def detect_outliers(self, columnas: list) -> list:
+        l = []
+        for columna in columnas:
+            Q1 = self.df[columna].quantile(0.25)
+            Q3 = self.df[columna].quantile(0.75)
+
+            IQR = Q3 - Q1
+
+            limite_inferior = Q1 - 1.5 * IQR
+            limite_superior = Q3 + 1.5 * IQR
+
+            outliers = self.df[(self.df[columna] < limite_inferior) | (self.df[columna] > limite_superior)]
+
+            l.append({
+                "cantidad": len(outliers),
+                "limite_inf": limite_inferior,
+                "limite_sup": limite_superior,
+                "datos": outliers[columna].tolist()
+            })
+
+        return l
