@@ -1,0 +1,117 @@
+import sys
+
+sys.path.append("/Proyecto2/")
+import pandas as pd
+
+from cargaDatos.CargadorDatos import CargadorDatos
+
+class ProcesadorEDA(CargadorDatos):
+    def __init__(self):
+        super().__init__()
+
+
+
+    def rm_col(self, *args, **kwargs):
+        self.df = self.df.drop(*args, **kwargs)
+        parms = self.param_set()
+        return parms
+
+
+    def rm_null(self):
+        self.df = self.df.dropna()
+        parms = self.param_set()
+        return parms
+
+
+    def verif_consis(self) -> tuple:
+        clear = {}
+        d_i = {}
+        bl = []
+        for i in range(self.num_c):
+            col = list(self.df.iloc[:, i])
+            for j in range(self.num_f):
+                tipo, valor = type(col[j]), col[j]
+                t, v = type(col[j - 1]) ,col[j - 1]
+                if (t == tipo) and (self.df.columns.values[i] not in bl):
+                    clear.update({self.df.columns.values[i]: tipo})
+                else:
+                    d_i.update({"columna": self.df.columns.values[i],
+                                "Tipos": [t, tipo],
+                                "Pociciones" : [j-1,j]
+                    }
+                    )
+                    if self.df.columns.values[i] not in bl:
+                        bl.append(self.df.columns.values[i])
+                        del clear[self.df.columns.values[i]]
+
+
+        return clear, d_i
+
+
+    def col_uniques(self, columnas: list) -> dict:
+        d = {}
+        for col in columnas:
+            valores_unicos = self.df[col].unique().tolist()
+            cantidad = self.df[col].nunique()
+            d[col] = [cantidad, valores_unicos]
+        return d
+
+
+    def convert(self,columnas:list, tipo:str):
+        for columna in columnas:
+            tipo = tipo.lower()
+            match tipo:
+                case "int":
+                    self.df[columna] = pd.to_numeric(self.df[columna], errors='coerce')
+
+                case "float":
+                    self.df[columna] = self.df[columna].astype(float)
+
+                case "str":
+                    self.df[columna] = self.df[columna].astype(str)
+
+                case "bool":
+                    self.df[columna] = self.df[columna].astype(bool)
+
+                case "datetime":
+                    self.df[columna] = pd.to_datetime(self.df[columna])
+
+        return self.df
+
+    def col_names(self) -> list:
+        return list(self.df.columns)
+
+    def matrix(self):
+        matrix = self.numeric_col().corr()
+        return matrix
+
+    def numeric_col(self):
+        d = self.verif_consis()[0]
+        num_col = [key for key, value in d.items() if value in [int, float]]
+        num_col = self.df[num_col].copy()
+        return num_col
+
+    def res_descrip(self, columnas:list, *args, **kwargs):
+        return self.df[columnas].describe(*args, **kwargs)
+
+    def detect_outliers(self, columnas: list) -> list:
+        l = []
+        for columna in columnas:
+            Q1 = self.df[columna].quantile(0.25)
+            Q3 = self.df[columna].quantile(0.75)
+
+            IQR = Q3 - Q1
+
+            limite_inferior = Q1 - 1.5 * IQR
+            limite_superior = Q3 + 1.5 * IQR
+
+            outliers = self.df[(self.df[columna] < limite_inferior) | (self.df[columna] > limite_superior)]
+
+            l.append({
+                "cantidad": len(outliers),
+                "limite_inf": limite_inferior,
+                "limite_sup": limite_superior,
+                "datos": outliers[columna].tolist()
+            })
+
+        return l
