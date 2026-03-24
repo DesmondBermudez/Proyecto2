@@ -3,10 +3,12 @@ import sys
 sys.path.append("/Proyecto2/")
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 
 
 
-from eda.ProcesadorEDA import ProcesadorEDA
+
+from src.eda.ProcesadorEDA import ProcesadorEDA
 
 class Visualizacion(ProcesadorEDA):
     def __init__(self):
@@ -90,3 +92,14 @@ class Visualizacion(ProcesadorEDA):
         fig.update_layout(bargap=bargap)
         return self.__aplicar_estilo_general(fig, f"Distribución de {columna}", negs=negs)
 
+
+
+    def boxplot(self, df, columnas: list, titulo_grafico: str, **kwargs):
+        fig = go.Figure()
+        for i, col in enumerate(columnas):
+            fig.add_trace(go.Box(y=df[col], name=col, **kwargs))
+        return self.__aplicar_estilo_general(fig, titulo_grafico)
+
+    def areaplot(self, df, x, y, titulo_grafico: str, **kwargs):
+        fig = px.area(df, x=x, y=y, **kwargs)
+        return self.__aplicar_estilo_general(fig, titulo_grafico)

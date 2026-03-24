@@ -4,7 +4,7 @@ sys.path.append("/Proyecto2/")
 import pandas as pd
 import numpy as np
 
-from cargaDatos.CargadorDatos import CargadorDatos
+from src.cargaDatos.CargadorDatos import CargadorDatos
 
 class ProcesadorEDA(CargadorDatos):
     def __init__(self):
@@ -150,3 +150,11 @@ class ProcesadorEDA(CargadorDatos):
         if dia:
             df = df[df[columna].dt.day == dia]
         return df
+
+    def add_date_columns(self, date_col: str):
+        """Convierte una columna a datetime y añade año y mes."""
+        if date_col in self.df.columns:
+            self.df[date_col] = pd.to_datetime(self.df[date_col], errors='coerce')
+            self.df[f"{date_col}_year"] = self.df[date_col].dt.year
+            self.df[f"{date_col}_month"] = self.df[date_col].dt.month
+        return self.df

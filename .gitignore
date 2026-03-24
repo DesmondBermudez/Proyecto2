@@ -1,4 +1,5 @@
 **/.idea
 **/.env
 **/Movie Insights-20260311/
-**/tmdb_movies_clean.csv
+**/tmdb_movies_clean/
+**/__pycache__/
