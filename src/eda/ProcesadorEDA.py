@@ -2,8 +2,9 @@ import sys
 
 sys.path.append("/Proyecto2/")
 import pandas as pd
+import numpy as np
 
-from cargaDatos.CargadorDatos import CargadorDatos
+from src.cargaDatos.CargadorDatos import CargadorDatos
 
 class ProcesadorEDA(CargadorDatos):
     def __init__(self):
@@ -86,10 +87,7 @@ class ProcesadorEDA(CargadorDatos):
         return matrix
 
     def numeric_col(self):
-        d = self.verif_consis()[0]
-        num_col = [key for key, value in d.items() if value in [int, float]]
-        num_col = self.df[num_col].copy()
-        return num_col
+        return self.df.select_dtypes(include=[np.number]).copy()
 
     def res_descrip(self, columnas:list, *args, **kwargs):
         return self.df[columnas].describe(*args, **kwargs)
@@ -115,3 +113,48 @@ class ProcesadorEDA(CargadorDatos):
             })
 
         return l
+
+
+    def ceros_nan(self, to_cero=False):
+        if to_cero==False:
+            for col in self.df.columns:
+                    self.df[col] = self.df[col].replace(0, np.nan)
+        else:
+            for col in self.df.columns:
+                self.df[col] = self.df[col].replace(np.nan, 0)
+
+        return self.param_set()
+
+
+
+    def cant_ceros(self, x_col= False):
+        if x_col == True:
+            return (self.df == 0).sum()
+        else:
+            return (self.df == 0).sum().sum()
+
+
+    def rangos(self,columna:str, v_min:int, v_max:int, df=None):
+        if df == None:
+            return self.df[(self.df[columna] <= v_min) | (self.df[columna] >= v_max)].copy()
+        else:
+            return df[(df[columna] <= v_min) | (df[columna] >= v_max)].copy()
+
+
+    def filtrar_fecha(self, columna: str, año=None, mes=None, dia=None):
+        df = self.df.copy()
+        if año:
+            df = df[df[columna].dt.year == año]
+        if mes:
+            df = df[df[columna].dt.month == mes]
+        if dia:
+            df = df[df[columna].dt.day == dia]
+        return df
+
+    def add_date_columns(self, date_col: str):
+        """Convierte una columna a datetime y añade año y mes."""
+        if date_col in self.df.columns:
+            self.df[date_col] = pd.to_datetime(self.df[date_col], errors='coerce')
+            self.df[f"{date_col}_year"] = self.df[date_col].dt.year
+            self.df[f"{date_col}_month"] = self.df[date_col].dt.month
+        return self.df

@@ -1,7 +1,4 @@
-import sys
-
-sys.path.append("/Proyecto2/")
-
+import numpy as np
 import pandas as pd
 
 
@@ -11,6 +8,7 @@ class CargadorDatos:
         self.__num_f = None
         self.__num_c = None
         self.__percent_null = None
+        self.__ceros = None
 
 
 
@@ -23,6 +21,14 @@ class CargadorDatos:
         return self.__num_c
 
     @property
+    def percent_null(self):
+        return self.__percent_null
+
+    @property
+    def ceros(self):
+        return self.__ceros
+
+    @property
     def df(self):
         return self.__df
 
@@ -30,9 +36,7 @@ class CargadorDatos:
     def df(self, df: pd.DataFrame):
         self.__df = df
 
-    @property
-    def percent_null(self):
-        return self.__percent_null
+
 
     def csv_to_df(self, *pd_args, **pd_kwargs) -> dict:
         data = pd.read_csv(*pd_args, **pd_kwargs)
@@ -44,6 +48,7 @@ class CargadorDatos:
         cant_nulos = float(self.__df.isnull().sum().sum())
         porcentaje = (cant_nulos * 100) / self.__df.size
         self.__percent_null = porcentaje
+        self.__ceros = int((self.__df == 0).sum().sum())
         return self.param_get()
 
 
@@ -53,4 +58,9 @@ class CargadorDatos:
         return {"Numero de filas": self.__num_f,
                 "Numero de columnas": self.__num_c,
                 "Porcentaje de nulos": self.__percent_null,
+                "Ceros totales": self.__ceros,
                 "Dataframe": self.__df}
+
+    def save_df(self, *pd_args, **pd_kwargs) -> dict:
+        self.__df.to_csv("../data/processed/tmdb_movies_clean.csv",
+                         *pd_args, **pd_kwargs)
