@@ -9,7 +9,7 @@ from io import StringIO
 
 # ─── AGREGAR LA RUTA BASE DEL PROYECTO ──────────────────────────────────────────────
 # El archivo está en /dashboard, subimos un nivel para llegar a /Proyecto2
-#sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))
 
 # ─── IMPORTAR LAS CLASES ──────────────────────────────────────────────────────────
 from src.visualizacion.Visualizacion import Visualizacion
